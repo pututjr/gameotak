@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lab Otak</title>
-<meta name="claude:search" content="Lab Otak adalah game asah otak bertema laboratorium sains untuk anak kelas 5 SD dan kelas 8. Pemain melatih tebak pola, matriks, cermin, perbedaan, sudoku gambar, labirin, memori, logika hitung, ketangkasan, serta kata dan sains lewat tiga level (Beginner, Intermediate, Advanced) dengan skor dan bintang. Berbahasa Indonesia, bisa dimainkan di HP, laptop, atau proyektor.">
+<meta name="claude:search" content="Lab Otak adalah game asah otak bertema laboratorium sains untuk anak sekolah. Pemain melatih tebak pola, matriks, cermin, perbedaan, sudoku gambar, labirin, memori, logika hitung, ketangkasan, serta kata dan sains lewat tiga level (Beginner, Intermediate, Advanced) dengan skor dan bintang. Berbahasa Indonesia, bisa dimainkan di HP, laptop, atau proyektor.">
 <style>
 :root{--bg:#eaf4f1;--card:#fff;--ink:#10302f;--mut:#557270;--line:#c3dcd6;--a:#0b7a6e;--on:#fff;--hot:#f2a81d;--bad:#c93c3c;--ok:#1f8f4e}
 @media (prefers-color-scheme:dark){:root{--bg:#0d1d1f;--card:#15292b;--ink:#e6f4f1;--mut:#9dbbb7;--line:#2a4749;--a:#35c2ae;--on:#062220;--hot:#f7bd4a;--bad:#f07474;--ok:#56cf86}}
@@ -84,12 +84,12 @@ const stop=()=>{run++;timers.forEach(clearTimeout);timers=[];keyfn=null};
 function beep(f,d=.12){if(save.mute)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)];
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
-const key=(s,t,n=save.name)=>n.toLowerCase()+'|'+save.grade+'-'+s+'-'+t;
+const key=(s,t,n=save.name)=>n.toLowerCase()+'|'+s+'-'+t;
 const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 document.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&keyfn)keyfn(e.key.toLowerCase())});
 
-const TIER={1:['🌱','Beginner','Pemula: kenalan dulu, waktu lebih longgar',1,1],2:['🚀','Intermediate','Menengah: soal lebih rumit',3,1.5],3:['🏆','Advanced','Mahir: tantangan penuh, skor dua kali lipat',5,2]};
+const TIER={1:['🌱','Beginner','Pemula: kenalan dulu, waktu lebih longgar',1,1,5],2:['🚀','Intermediate','Menengah: soal lebih rumit',5,1.5,5],3:['🏆','Advanced','Mahir: tantangan penuh, skor dua kali lipat',5,2,8]};
 const PAR={pola:90,matriks:100,beda:60,cermin:90,selisih:80,sudoku:80,labirin:45,mem:60,log:90,gesit:35,kata:100};
 const num=n=>n.toLocaleString('id-ID');
 const rec=(s,t)=>save.best[key(s,t)]||{n:0,p:0};
@@ -97,8 +97,8 @@ const total=(t,n=save.name)=>Object.keys(ST).reduce((a,s)=>a+(save.best[key(s,t,
 const HUE={pola:'#7c4dff',matriks:'#e8467c',beda:'#0a9d8f',cermin:'#2f80ed',selisih:'#f2711c',sudoku:'#c23fb0',labirin:'#27a045',mem:'#e5484d',log:'#4f5bd5',gesit:'#0891b2',kata:'#b7791f'};
 function players(){return [...new Set((save.players||[]))]}
 function board(t){const top=players().map(n=>[n,total(t,n)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
- return top.length?`<div class="panel board"><h2>🏅 Papan skor</h2><ol>${top.map(([n,p],i)=>`<li class="${n===save.name?'me':''}"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(n)}</span><b>${num(p)}</b></li>`).join('')}</ol><p class="mut">Skor di perangkat ini · Kelas ${save.grade}</p></div>`:''}
-function askName(t){stop();screen={v:'name',t};
+ return top.length?`<div class="panel board"><h2>🏅 Papan skor</h2><ol>${top.map(([n,p],i)=>`<li class="${n===save.name?'me':''}"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(n)}</span><b>${num(p)}</b></li>`).join('')}</ol><p class="mut">Skor di perangkat ini</p></div>`:''}
+function askName(t){stop();save.grade=TIER[t][5];screen={v:'name',t};
  app.innerHTML=`<button id="back">← Ganti level</button><form class="panel" id="f"><div class="ico bob">${TIER[t][0]}</div><h2>${TIER[t][1]}</h2><p class="mut">Siapa nama penelitinya?</p><input id="nm" maxlength="16" autocomplete="off" placeholder="Tulis namamu" aria-label="Nama" value="${esc(save.name)}"><button class="pri">Masuk lab →</button></form>`;
  $('#back').onclick=home;
  $('#f').onsubmit=e=>{e.preventDefault();let n=$('#nm').value.trim().replace(/\s+/g,' ');if(!n){$('#nm').focus();$('#nm').classList.add('shake');return}
@@ -109,22 +109,20 @@ function bindSnd(again){$('#snd').onclick=()=>{save.mute=!save.mute;keep();again
 function home(){stop();screen={v:'home'};
  app.innerHTML=`<div class="row"><h1>Lab Otak</h1>${sndBtn()}</div>
  <p class="mut">Sebelas eksperimen untuk melatih pola, ketelitian, memori, logika, dan kelincahan.</p>
- <div class="row seg" style="justify-content:flex-start;margin-top:14px">${[5,8].map(g=>`<button data-g="${g}" aria-pressed="${save.grade===g}">Kelas ${g}${g===5?' SD':''}</button>`).join('')}</div>
  <h2 style="margin-top:20px">Pilih level</h2>
  <div class="tiers">${Object.entries(TIER).map(([t,[i,n,d]])=>`<button class="tier" data-t="${t}"><span class="ico">${i}</span><span><b>${n}</b><span class="mut">${d}</span><span class="pts">Total skor: ${num(total(+t))}</span></span></button>`).join('')}</div>`;
  bindSnd(home);
- app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{save.grade=+b.dataset.g;keep();home()});
  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>askName(+b.dataset.t));
 }
-function menu(t){stop();screen={v:'menu',t};
+function menu(t){stop();save.grade=TIER[t][5];screen={v:'menu',t};
  app.innerHTML=`<div class="row"><button id="back">← Ganti nama</button>${sndBtn()}</div>
- <h2 style="margin-top:14px">${TIER[t][0]} ${TIER[t][1]} · Kelas ${save.grade}</h2><p class="hello">Halo, <b>${esc(save.name)}</b>! Total skor: <b>${num(total(t))}</b></p>
+ <h2 style="margin-top:14px">${TIER[t][0]} ${TIER[t][1]}</h2><p class="hello">Halo, <b>${esc(save.name)}</b>! Total skor: <b>${num(total(t))}</b></p>
  <div class="grid st">${Object.entries(ST).map(([k,[i,n,d]])=>{const r=rec(k,t);return `<button class="big" data-s="${k}" style="--h:${HUE[k]};--d:${Object.keys(ST).indexOf(k)*45}ms"><span class="ico">${i}</span><b>${n}</b><span class="mut">${d}<br>${starStr(r.n)}<br>Rekor ${num(r.p)}</span></button>`}).join('')}</div>${board(t)}`;
  $('#back').onclick=()=>askName(t);bindSnd(()=>menu(t));
  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>intro(b.dataset.s,t));
 }
-function intro(s,t){stop();screen={v:'intro',s,t};
- app.innerHTML=`<button id="back">← Menu</button><div class="panel"><div class="ico">${ST[s][0]}</div><h2>${ST[s][1]}</h2><p class="mut">${TIER[t][1]} · Kelas ${save.grade}</p><p style="margin:14px 0">${HELP[s](TIER[t][3])}</p><p class="mut">Skor = ketepatan + bonus kecepatan${TIER[t][4]>1?', dikali '+num(TIER[t][4]):''}.</p><button id="go" class="pri" style="margin-top:14px;min-width:180px">Mulai</button></div>`;
+function intro(s,t){stop();save.grade=TIER[t][5];screen={v:'intro',s,t};
+ app.innerHTML=`<button id="back">← Menu</button><div class="panel"><div class="ico">${ST[s][0]}</div><h2>${ST[s][1]}</h2><p class="mut">${TIER[t][1]}</p><p style="margin:14px 0">${HELP[s](TIER[t][3])}</p><p class="mut">Skor = ketepatan + bonus kecepatan${TIER[t][4]>1?', dikali '+num(TIER[t][4]):''}.</p><button id="go" class="pri" style="margin-top:14px;min-width:180px">Mulai</button></div>`;
  $('#back').onclick=()=>menu(t);$('#go').onclick=()=>play(s,t);
 }
 const HELP={matriks:()=>'Kenali pola ke samping dan ke bawah, lalu isi kotak yang kosong.',beda:l=>'Temukan satu gambar yang tidak sekelompok.'+(l<3?'':save.grade===8?' Cari bentuk yang tercermin.':' Hitung jumlahnya.'),
