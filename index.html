@@ -68,6 +68,7 @@ input#nm{display:block;width:100%;max-width:280px;margin:14px auto;padding:14px;
 .share{width:100%;margin-top:12px;background:#127a3d;border-color:transparent;color:#fff;font-weight:800}
 .modal{position:fixed;inset:0;z-index:10;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}.modal .panel{max-width:400px;width:100%;margin:0}.modal img{width:100%;border-radius:12px}
 .btn{display:grid;place-items:center;text-decoration:none;border-radius:18px;padding:12px;min-height:60px;font-weight:800}.btn.wa{background:#127a3d;color:#fff}
+.log{list-style:none;text-align:left;margin-top:12px;max-height:55vh;overflow:auto}.log li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;padding:10px 4px;border-bottom:1px solid var(--line)}.log li span:last-child{width:100%}
 @media (prefers-reduced-motion:reduce){.blobs,.confetti{display:none}}
 </style>
 </head>
@@ -76,6 +77,8 @@ input#nm{display:block;width:100%;max-width:280px;margin:14px auto;padding:14px;
 <main id="app"></main>
 <footer class="mut"><a href="https://instagram.com/havana.ribro" target="_blank" rel="noopener">NLD</a></footer>
 <script>
+// Tempel alamat Web App Apps Script di sini agar log semua perangkat masuk ke Google Sheet
+const LOG_URL='';
 const $=s=>document.querySelector(s),app=$('#app');
 const ST={pola:['🧩','Tebak Pola','Pola gambar'],matriks:['🔲','Matriks Gambar','Penalaran pola'],beda:['🔍','Cari yang Berbeda','Ketelitian'],cermin:['🪞','Bayangan Cermin','Bayang ruang'],selisih:['👀','Cari Perbedaan','Pengamatan'],sudoku:['🔷','Sudoku Gambar','Logika'],labirin:['🧭','Labirin','Strategi'],mem:['🧪','Rak Tabung','Memori'],log:['⚙️','Mesin Rumus','Logika & hitung'],gesit:['⚛️','Tangkap Molekul','Ketangkasan'],kata:['🔬','Kamus Peneliti','Bahasa & sains']};
 let save={grade:5,best:{},mute:false,name:''};
@@ -105,7 +108,7 @@ function askName(t){stop();save.grade=TIER[t][5];screen={v:'name',t};
  app.innerHTML=`<button id="back">← Ganti level</button><form class="panel" id="f"><div class="ico bob">${TIER[t][0]}</div><h2>${TIER[t][1]}</h2><p class="mut">Siapa nama penelitinya?</p><input id="nm" maxlength="16" autocomplete="off" placeholder="Tulis namamu" aria-label="Nama" value="${esc(save.name)}"><button class="pri">Masuk lab →</button></form>`;
  $('#back').onclick=home;
  $('#f').onsubmit=e=>{e.preventDefault();let n=$('#nm').value.trim().replace(/\s+/g,' ');if(!n){$('#nm').focus();$('#nm').classList.add('shake');return}
-  n=players().find(x=>x.toLowerCase()===n.toLowerCase())||n;save.name=n;save.players=[...new Set([...players(),n])];keep();beep(660);menu(t)};
+  n=players().find(x=>x.toLowerCase()===n.toLowerCase())||n;save.name=n;save.players=[...new Set([...players(),n])];keep();catat({kegiatan:'Masuk',level:TIER[t][1]});beep(660);menu(t)};
 }
 const sndBtn=()=>`<button id="snd" aria-label="Suara">${save.mute?'🔇':'🔊'}</button>`;
 function bindSnd(again){$('#snd').onclick=()=>{save.mute=!save.mute;keep();again()}}
@@ -113,7 +116,9 @@ function home(){stop();screen={v:'home'};
  app.innerHTML=`<div class="row"><h1>Lab Otak</h1>${sndBtn()}</div>
  <p class="mut">Sebelas eksperimen untuk melatih pola, ketelitian, memori, logika, dan kelincahan.</p>
  <h2 style="margin-top:20px">Pilih level</h2>
- <div class="tiers">${Object.entries(TIER).map(([t,[i,n,d]])=>`<button class="tier" data-t="${t}"><span class="ico">${i}</span><span><b>${n}</b><span class="mut">${d}</span><span class="pts">Total skor: ${num(total(+t))}</span></span></button>`).join('')}</div>`;
+ <div class="tiers">${Object.entries(TIER).map(([t,[i,n,d]])=>`<button class="tier" data-t="${t}"><span class="ico">${i}</span><span><b>${n}</b><span class="mut">${d}</span><span class="pts">Total skor: ${num(total(+t))}</span></span></button>`).join('')}</div>
+ <button id="hist" style="width:100%;margin-top:12px">📋 Riwayat bermain</button>`;
+ $('#hist').onclick=riwayat;
  bindSnd(home);
  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>askName(+b.dataset.t));
 }
@@ -144,7 +149,8 @@ function finish(s,l,ratio){stop();
  const t=cur.t,sec=Math.max(1,Math.round((Date.now()-cur.start)/1000)),mult=TIER[t][4];
  const acc=Math.round(ratio*1000),speed=Math.round(500*ratio*Math.max(0,1-sec/(2*PAR[s]*mult))),score=Math.round((acc+speed)*mult);
  const n=ratio>=.9?3:ratio>=.7?2:ratio>=.5?1:0,old=rec(s,t),record=score>old.p;
- save.best[key(s,t)]={n:Math.max(n,old.n),p:Math.max(score,old.p)};keep();beep(n?880:200,.3);
+ save.best[key(s,t)]={n:Math.max(n,old.n),p:Math.max(score,old.p)};keep();
+ catat({kegiatan:'Selesai',permainan:ST[s][1],level:TIER[t][1],skor:score,ketepatan:Math.round(ratio*100),durasi:sec});beep(n?880:200,.3);
  $('#hud').textContent='';
  $('#g').innerHTML=`<div class="panel"><div class="stars">${starStr(n)}</div><h2>${n===3?'Luar biasa, Profesor!':n?'Eksperimen berhasil!':'Belum berhasil, coba lagi'}</h2>
  <div class="q score" id="sc">0</div><p>${record?'🎉 Rekor baru!':'Rekor: '+num(old.p)}</p>
@@ -317,6 +323,18 @@ function mem(g,l){
    wait(()=>round<3?show(true):finish('mem',l,[0,.75,.8,1][lives]),900)}}
  t.forEach((b,i)=>b.onclick=()=>tap(i));keyfn=k=>{const i=+k-1;if(i>=0&&i<count)tap(i)};show(true);
 }
+
+/* Log pemain */
+function catat(o){const r={waktu:Date.now(),nama:save.name,...o};save.log=[...(save.log||[]),r].slice(-300);keep();
+ if(LOG_URL)fetch(LOG_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify(r)}).catch(()=>{})}
+const jam=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+function csv(){const q=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
+ return[['Waktu','Nama','Kegiatan','Permainan','Level','Skor','Ketepatan','Durasi'],...(save.log||[]).map(r=>[new Date(r.waktu).toLocaleString('id-ID'),r.nama,r.kegiatan,r.permainan,r.level,r.skor,r.ketepatan,r.durasi])].map(x=>x.map(q).join(',')).join('\n')}
+function riwayat(){stop();screen={v:'log'};const L=[...(save.log||[])].reverse(),who=new Set(L.map(r=>r.nama.toLowerCase())).size;
+ app.innerHTML=`<button id="back">← Beranda</button><div class="panel"><h2>📋 Riwayat bermain</h2><p class="mut">${who} pemain · ${L.filter(r=>r.kegiatan==='Selesai').length} permainan selesai di perangkat ini</p>
+ ${L.length?`<ul class="log">${L.map(r=>`<li><b>${esc(r.nama)}</b><span class="mut">${jam(r.waktu)}</span><span>${r.kegiatan==='Selesai'?esc(r.permainan)+' · '+r.level+' · '+num(r.skor)+' poin':'Masuk · '+r.level}</span></li>`).join('')}</ul><div class="opts"><button id="copy">Salin data</button><a class="btn pri" download="log-lab-otak.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent('\ufeff'+csv())}">⬇ Unduh CSV</a></div>`:'<p style="margin-top:14px">Belum ada yang bermain.</p>'}</div>`;
+ $('#back').onclick=home;
+ if($('#copy'))$('#copy').onclick=e=>{const b=e.target,fail=()=>b.textContent='Gagal menyalin';try{navigator.clipboard.writeText(csv()).then(()=>b.textContent='Tersalin ✔',fail)}catch(_){fail()}}}
 
 /* Bagikan pencapaian */
 function card(d){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
