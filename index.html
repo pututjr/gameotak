@@ -88,7 +88,25 @@ const keep=()=>{try{localStorage.setItem('labotak',JSON.stringify(save))}catch(e
 let screen={v:'home'},run=0,timers=[],keyfn=null,ac;
 const wait=(f,ms)=>{const r=run;timers.push(setTimeout(()=>r===run&&f(),ms))};
 const stop=()=>{run++;timers.forEach(clearTimeout);timers=[];keyfn=null};
-function beep(f,d=.12){if(save.mute)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+/* Efek suara: disintesis langsung, tanpa file audio */
+function audio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.connect(ac.destination);ac.out=c}if(ac.state==='suspended')ac.resume();return ac}
+// nada: frekuensi, mulai (detik), lama, bentuk gelombang, volume, frekuensi akhir (luncuran)
+function nada(f,w=0,d=.15,type='sine',v=.18,ke){const c=audio(),t=c.currentTime+w,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(ke)o.frequency.exponentialRampToValueAtTime(ke,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.out);o.start(t);o.stop(t+d+.02)}
+const lonceng=(f,w,d=.35,v=.16)=>{nada(f,w,d,'sine',v);nada(f*2.01,w,d*.6,'sine',v*.35);nada(f*3,w,d*.35,'triangle',v*.15)};
+const SUARA={
+ klik:()=>nada(420,0,.08,'sine',.12,900),
+ benar:()=>{lonceng(784,0,.2);lonceng(1175,.08,.4)},
+ salah:()=>{nada(330,0,.16,'sawtooth',.09,220);nada(233,.14,.3,'sawtooth',.09,110)},
+ pop:()=>{nada(300,0,.09,'sine',.25,1100);nada(1600,.05,.12,'triangle',.07)},
+ langkah:()=>nada(520,0,.05,'triangle',.06,380),
+ masuk:()=>[523,659,784,1047].forEach((f,i)=>lonceng(f,i*.07,.3,.13)),
+ menang:()=>{[523,659,784].forEach((f,i)=>nada(f,i*.11,.18,'square',.07));[523,659,784,1047].forEach(f=>nada(f,.36,.6,'triangle',.11));[1568,2093,2637,3136].forEach((f,i)=>lonceng(f,.5+i*.07,.25,.06))},
+ kalah:()=>[392,370,349].forEach((f,i)=>nada(f,i*.22,i===2?.6:.2,'triangle',.18,i===2?262:0)),
+ // tabung memori: tiap tabung punya nada sendiri seperti marimba
+ tabung:i=>{const f=[262,294,330,392,440,523,587,659,784][i];nada(f,0,.4,'sine',.25);nada(f*4,0,.12,'sine',.07)}};
+function bunyi(n,i){if(save.mute)return;try{SUARA[n](i)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('button,.btn');if(b&&!b.closest('.opts,.tubes,.mol,.cells,.tiles,.sd,.pad')&&!b.classList.contains('mol')&&b.id!=='masuk')bunyi('klik')},true);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)];
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 const key=(s,t,n=save.name)=>n.toLowerCase()+'|'+s+'-'+t;
@@ -116,10 +134,10 @@ function askName(t){stop();save.grade=TIER[t][5];screen={v:'name',t};
   sibuk=true;er.textContent='Memeriksa…';$('#masuk').disabled=true;
   const d=await cekPin(n,p);if(me!==run)return;sibuk=false;$('#masuk').disabled=false;
   if(!d.ok){pe.value='';return salah(pe,d.pesan)}
-  pin=p;n=players().find(x=>x.toLowerCase()===n.toLowerCase())||n;save.name=n;save.players=[...new Set([...players(),n])];keep();catat({kegiatan:'Masuk',level:TIER[t][1]});beep(660);menu(t)};
+  pin=p;n=players().find(x=>x.toLowerCase()===n.toLowerCase())||n;save.name=n;save.players=[...new Set([...players(),n])];keep();catat({kegiatan:'Masuk',level:TIER[t][1]});bunyi('masuk');menu(t)};
 }
 const sndBtn=()=>`<button id="snd" aria-label="Suara">${save.mute?'🔇':'🔊'}</button>`;
-function bindSnd(again){$('#snd').onclick=()=>{save.mute=!save.mute;keep();again()}}
+function bindSnd(again){$('#snd').onclick=()=>{save.mute=!save.mute;keep();bunyi('benar');again()}}
 function home(){stop();screen={v:'home'};
  app.innerHTML=`<div class="row"><h1>Lab Otak</h1>${sndBtn()}</div>
  <p class="mut">Sebelas eksperimen untuk melatih pola, ketelitian, memori, logika, dan kelincahan.</p>
@@ -160,7 +178,7 @@ function finish(s,l,ratio){stop();
  const acc=Math.round(ratio*1000),speed=Math.round(500*ratio*Math.max(0,1-sec/(2*PAR[s]*mult))),score=Math.round((acc+speed)*mult);
  const n=ratio>=.9?3:ratio>=.7?2:ratio>=.5?1:0,old=rec(s,t),record=score>old.p;
  save.best[key(s,t)]={n:Math.max(n,old.n),p:Math.max(score,old.p)};keep();
- catat({kegiatan:'Selesai',permainan:ST[s][1],level:TIER[t][1],skor:score,ketepatan:Math.round(ratio*100),durasi:sec});beep(n?880:200,.3);
+ catat({kegiatan:'Selesai',permainan:ST[s][1],level:TIER[t][1],skor:score,ketepatan:Math.round(ratio*100),durasi:sec});bunyi(n?'menang':'kalah');
  $('#hud').textContent='';
  $('#g').innerHTML=`<div class="panel"><div class="stars">${starStr(n)}</div><h2>${n===3?'Luar biasa, Profesor!':n?'Eksperimen berhasil!':'Belum berhasil, coba lagi'}</h2>
  <div class="q score" id="sc">0</div><p>${record?'🎉 Rekor baru!':'Rekor: '+num(old.p)}</p>
@@ -226,7 +244,7 @@ function bedaQ(l){
 function beda(g,l){series(g,l,8,()=>cb=>{const{items,odd}=bedaQ(l);
  g.innerHTML=`<div class="panel"><div class="q sm">Mana yang berbeda?</div>${BAR}<div class="cells" style="--k:3">${items.map(x=>`<button>${x}</button>`).join('')}</div></div>`;
  const bs=[...g.querySelectorAll('.cells button')];
- const close=i=>{if(!t.on&&i>=0)return;t.on=false;bs.forEach(b=>b.disabled=true);bs[odd].className='ok';if(i>=0&&i!==odd)bs[i].className='no';beep(i===odd?700:180);wait(()=>cb(i===odd),i===odd?700:1600)};
+ const close=i=>{if(!t.on&&i>=0)return;t.on=false;bs.forEach(b=>b.disabled=true);bs[odd].className='ok';if(i>=0&&i!==odd)bs[i].className='no';bunyi(i===odd?'benar':'salah');wait(()=>cb(i===odd),i===odd?700:1600)};
  const t=timer(22-l*2,()=>close(-1));bs.forEach((b,i)=>b.onclick=()=>close(i))},'beda')}
 
 /* Bayangan Cermin */
@@ -258,9 +276,9 @@ function selisih(g,l){let got=0,all=0;series(g,l,5,()=>cb=>{
  const{k,a,b,diff}=selisihQ(l),found=new Set();let miss=0;all+=diff.length;
  g.innerHTML=`<div class="panel"><p class="mut">Ketuk ${diff.length} gambar di kotak BAWAH yang berbeda</p>${BAR}<div class="pair"><div class="cells tight" style="--k:${k}">${a.map(x=>`<div>${x}</div>`).join('')}</div><div class="cells tight" style="--k:${k}" id="bot">${b.map(x=>`<button>${x}</button>`).join('')}</div></div></div>`;
  const bs=[...$('#bot').children];
- const close=win=>{t.on=false;bs.forEach((x,i)=>{x.disabled=true;if(diff.includes(i))x.className='ok'});got+=Math.max(0,found.size-miss*.5);beep(win?700:180);wait(()=>cb(win),win?800:1700)};
+ const close=win=>{t.on=false;bs.forEach((x,i)=>{x.disabled=true;if(diff.includes(i))x.className='ok'});got+=Math.max(0,found.size-miss*.5);bunyi(win?'benar':'salah');wait(()=>cb(win),win?800:1700)};
  const t=timer(20+diff.length*8,()=>close(false));
- bs.forEach((x,i)=>x.onclick=()=>{if(!t.on||x.disabled)return;x.disabled=true;if(diff.includes(i)){found.add(i);x.className='ok';beep(750,.08);if(found.size===diff.length)close(true)}else{miss++;x.className='no';beep(150);if(miss>=3)close(false)}})},'selisih',()=>got/all)}
+ bs.forEach((x,i)=>x.onclick=()=>{if(!t.on||x.disabled)return;x.disabled=true;if(diff.includes(i)){found.add(i);x.className='ok';bunyi('pop');if(found.size===diff.length)close(true)}else{miss++;x.className='no';bunyi('salah');if(miss>=3)close(false)}})},'selisih',()=>got/all)}
 
 /* Labirin */
 function maze(n){const cells=[...Array(n*n)].map(()=>new Set()),seen=new Set([0]),st=[0];
@@ -272,8 +290,8 @@ function labirin(g,l){
  let walls='';m.forEach((o,i)=>{const x=i%n*10,y=(i/n|0)*10;if(!o.has(0))walls+=`M${x} ${y}h10`;if(!o.has(3))walls+=`M${x} ${y}v10`});walls+=`M0 ${n*10}H${n*10}V0`;
  g.innerHTML=`<div class="panel"><p class="mut">Antar 🔵 ke ⭐. Geser jari di labirin, pakai tombol, atau tombol panah.</p>${BAR}<div id="mz">${svg(`<path d="${walls}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><text x="${n*10-5}" y="${n*10-2}" font-size="9" text-anchor="middle">⭐</text><circle id="me" r="3.4" cx="5" cy="5" fill="#2563eb"/>`,`-1 -1 ${n*10+2} ${n*10+2}`)}</div><div class="pad">${[['↑',0],['←',3],['↓',2],['→',1]].map(([t,d])=>`<button data-d="${d}" style="grid-area:d${d}">${t}</button>`).join('')}</div></div>`;
  const step=[-n,1,n,-1],me=$('#me');
- const t=timer(sec,()=>{beep(150,.3);finish('labirin',l,0)});
- function go(d){if(!t.on||!m[at].has(d))return false;at+=step[d];me.setAttribute('cx',at%n*10+5);me.setAttribute('cy',(at/n|0)*10+5);
+ const t=timer(sec,()=>{bunyi('salah');finish('labirin',l,0)});
+ function go(d){if(!t.on||!m[at].has(d))return false;at+=step[d];bunyi('langkah');me.setAttribute('cx',at%n*10+5);me.setAttribute('cy',(at/n|0)*10+5);
   if(at===n*n-1){const left=t.left();t.on=false;finish('labirin',l,left>.4?1:left>.15?.8:.6)}return true}
  g.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go(+b.dataset.d));
  keyfn=k=>{const d={arrowup:0,arrowright:1,arrowdown:2,arrowleft:3}[k];if(d!=null)go(d)};
@@ -305,8 +323,8 @@ function sudoku(g,l){
  const bs=[...g.querySelectorAll('.sd button')],hud=()=>$('#hud').textContent='❤'.repeat(lives);
  const paint=()=>bs.forEach((b,i)=>{b.innerHTML=gr[i]<0?'':tok(gr[i]);b.className=i===sel?'sel':''});
  function put(v){if(sel<0||gr[sel]>=0)return;
-  if(sol[sel]!==v){lives--;hud();beep(150,.25);bs[sel].className='no';if(!lives){sel=-1;wait(()=>finish('sudoku',l,0),700)}return}
-  gr[sel]=v;beep(700,.08);sel=gr.indexOf(-1);paint();if(sel<0)wait(()=>finish('sudoku',l,[0,.75,.8,1][lives]),700)}
+  if(sol[sel]!==v){lives--;hud();bunyi('salah');bs[sel].className='no';if(!lives){sel=-1;wait(()=>finish('sudoku',l,0),700)}return}
+  gr[sel]=v;bunyi('pop');sel=gr.indexOf(-1);paint();if(sel<0)wait(()=>finish('sudoku',l,[0,.75,.8,1][lives]),700)}
  bs.forEach((b,i)=>b.onclick=()=>{if(lives&&gr[i]<0){sel=i;paint()}});
  g.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>lives&&put(+b.dataset.v));keyfn=k=>{if(+k>=1&&+k<=N&&lives)put(+k-1)};
  hud();paint();
@@ -319,7 +337,7 @@ function mem(g,l){
  const col=['#e5484d','#3b82f6','#22a559','#f2a81d','#9b5de5','#0ea5b7','#ec6a9c','#8a9a2b','#b5651d'];
  g.innerHTML=`<div class="panel"><div class="q sm" id="msg"></div><div class="tubes" style="grid-template-columns:repeat(${cols},auto)">${col.slice(0,count).map((c,i)=>`<button class="tube" style="--c:${c}" data-i="${i}" aria-label="Tabung ${i+1}" disabled><i></i><span>${i+1}</span></button>`).join('')}</div></div>`;
  const t=[...g.querySelectorAll('.tube')],hud=()=>$('#hud').textContent='❤'.repeat(lives)+' '+(round+1)+'/3';
- const flash=(i,d)=>{t[i].classList.add('lit');beep(300+i*70,d/1000);wait(()=>t[i].classList.remove('lit'),d)};
+ const flash=(i,d)=>{t[i].classList.add('lit');bunyi('tabung',i);wait(()=>t[i].classList.remove('lit'),d)};
  function show(fresh){hud();pos=0;t.forEach(b=>b.disabled=true);
   if(fresh){seq=[];while(seq.length<len){const x=rnd(0,count-1);if(x!==seq[seq.length-1])seq.push(x)}}
   $('#msg').textContent='Perhatikan…';
@@ -327,7 +345,7 @@ function mem(g,l){
   wait(()=>{$('#msg').textContent=rev?'Ulangi dari BELAKANG':'Giliranmu!';t.forEach(b=>b.disabled=false)},700+len*speed)}
  function tap(i){if(t[i].disabled)return;flash(i,200);
   const want=rev?seq[len-1-pos]:seq[pos];
-  if(i!==want){lives--;hud();t.forEach(b=>b.disabled=true);$('#msg').textContent='Ups, urutannya beda';beep(150,.3);
+  if(i!==want){lives--;hud();t.forEach(b=>b.disabled=true);$('#msg').textContent='Ups, urutannya beda';bunyi('salah');
    wait(()=>lives?show(false):finish('mem',l,round/6),1100);return}
   if(++pos===len){t.forEach(b=>b.disabled=true);$('#msg').textContent='Tepat! ✔';round++;
    wait(()=>round<3?show(true):finish('mem',l,[0,.75,.8,1][lives]),900)}}
@@ -397,7 +415,7 @@ function ask(g,q,opts,ans,sec,done){
  const bs=[...g.querySelectorAll('.opts button')],end=Date.now()+sec*1000;let over=false;
  function close(i){if(over)return;over=true;const right=i>=0&&String(opts[i])===String(ans);
   bs.forEach((b,j)=>{b.disabled=true;if(String(opts[j])===String(ans))b.className='ok';else if(j===i)b.className='no'});
-  beep(right?700:180);wait(()=>done(right),right?700:1600)}
+  bunyi(right?'benar':'salah');wait(()=>done(right),right?700:1600)}
  bs.forEach((b,i)=>b.onclick=()=>close(i));keyfn=k=>{if(+k>=1&&+k<=opts.length)close(+k-1)};
  (function tick(){if(over)return;const left=end-Date.now();$('#tb').style.width=Math.max(0,left/sec/10)+'%';left<=0?close(-1):wait(tick,100)})();
 }
@@ -433,7 +451,7 @@ function gesit(g,l){
  function fresh(m){m.n=Math.random()<.45?pick(yes):pick(no);m.el.textContent=m.n;m.el.className='mol';m.x=Math.random()*Math.max(1,A.clientWidth-68);m.y=Math.random()*Math.max(1,A.clientHeight-68);const a=Math.random()*6.28,v=30+l*14+(save.grade===8?10:0);m.vx=Math.cos(a)*v;m.vy=Math.sin(a)*v}
  for(let i=0;i<7;i++){const el=document.createElement('button');A.append(el);const m={el};fresh(m);mols.push(m);
   el.onpointerdown=e=>{e.preventDefault();tap(m)};el.onclick=e=>{if(e.detail===0)tap(m)}}
- function tap(m){if(test(m.n)){hit++;beep(750,.08);if(hit>=target){hud();return finish('gesit',l,[0,.75,.8,1][lives])}}else{lives--;beep(150,.25);if(!lives)return finish('gesit',l,hit/target*.45)}fresh(m);hud()}
+ function tap(m){if(test(m.n)){hit++;bunyi('pop');if(hit>=target){hud();return finish('gesit',l,[0,.75,.8,1][lives])}}else{lives--;bunyi('salah');if(!lives)return finish('gesit',l,hit/target*.45)}fresh(m);hud()}
  const r=run;(function move(now){if(r!==run)return;const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const m of mols){m.x+=m.vx*dt;m.y+=m.vy*dt;const W=A.clientWidth-72,H=A.clientHeight-72;if(m.x<0||m.x>W){m.vx*=-1;m.x=Math.max(0,Math.min(W,m.x))}if(m.y<0||m.y>H){m.vy*=-1;m.y=Math.max(0,Math.min(H,m.y))}m.el.style.transform=`translate(${m.x}px,${m.y}px)`}
   requestAnimationFrame(move)})(last);
@@ -453,9 +471,9 @@ function kata(g,l){
   g.innerHTML=`<div class="panel"><p class="mut">Susun huruf · ${hint}</p><div class="tiles" id="ans"></div><div class="bar"><i id="tb"></i></div><div class="tiles" id="src">${L.map((c,i)=>`<button data-i="${i}">${c}</button>`).join('')}</div><div class="opts"><button id="del">⌫ Hapus</button><button id="skip">Lewati</button></div></div>`;
   const bs=[...g.querySelectorAll('#src button')],used=[],end=Date.now()+sec*1000;let over=false;
   const paint=()=>$('#ans').innerHTML=[...w].map((_,i)=>`<button disabled style="opacity:1">${used[i]!=null?L[used[i]]:'_'}</button>`).join('');
-  function add(i){if(over||bs[i].disabled)return;used.push(i);bs[i].disabled=true;paint();if(used.length===w.length){used.map(j=>L[j]).join('')===w?close(true):(beep(180),wait(()=>{while(used.length)del()},500))}}
+  function add(i){if(over||bs[i].disabled)return;used.push(i);bs[i].disabled=true;bunyi('klik');paint();if(used.length===w.length){used.map(j=>L[j]).join('')===w?close(true):(bunyi('salah'),wait(()=>{while(used.length)del()},500))}}
   function del(){if(over||!used.length)return;bs[used.pop()].disabled=false;paint()}
-  function close(r){if(over)return;over=true;if(!r)$('#ans').innerHTML=[...w].map(c=>`<button class="no">${c}</button>`).join('');else[...$('#ans').children].forEach(b=>b.className='ok');beep(r?700:180);wait(()=>done(r),r?800:1800)}
+  function close(r){if(over)return;over=true;if(!r)$('#ans').innerHTML=[...w].map(c=>`<button class="no">${c}</button>`).join('');else[...$('#ans').children].forEach(b=>b.className='ok');bunyi(r?'benar':'salah');wait(()=>done(r),r?800:1800)}
   bs.forEach((b,i)=>b.onclick=()=>add(i));$('#del').onclick=del;$('#skip').onclick=()=>close(false);
   keyfn=k=>{if(k==='backspace')return del();const i=bs.findIndex((b,j)=>!b.disabled&&L[j]===k);if(i>=0)add(i)};
   paint();(function tick(){if(over)return;const left=end-Date.now();$('#tb').style.width=Math.max(0,left/sec/10)+'%';left<=0?close(false):wait(tick,100)})()}
