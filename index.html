@@ -65,6 +65,9 @@ input#nm{display:block;width:100%;max-width:280px;margin:14px auto;padding:14px;
 .score{font-size:3.2rem;color:var(--a)}
 .board ol{list-style:none;margin:10px 0}.board li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px}.board li.me{background:#f2a81d33;font-weight:800}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}.confetti i{position:absolute;top:-20px;width:11px;height:14px;animation:fall linear forwards}
+.share{width:100%;margin-top:12px;background:#127a3d;border-color:transparent;color:#fff;font-weight:800}
+.modal{position:fixed;inset:0;z-index:10;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}.modal .panel{max-width:400px;width:100%;margin:0}.modal img{width:100%;border-radius:12px}
+.btn{display:grid;place-items:center;text-decoration:none;border-radius:18px;padding:12px;min-height:60px;font-weight:800}.btn.wa{background:#127a3d;color:#fff}
 @media (prefers-reduced-motion:reduce){.blobs,.confetti{display:none}}
 </style>
 </head>
@@ -116,9 +119,10 @@ function home(){stop();screen={v:'home'};
 }
 function menu(t){stop();save.grade=TIER[t][5];screen={v:'menu',t};
  app.innerHTML=`<div class="row"><button id="back">← Ganti nama</button>${sndBtn()}</div>
- <h2 style="margin-top:14px">${TIER[t][0]} ${TIER[t][1]}</h2><p class="hello">Halo, <b>${esc(save.name)}</b>! Total skor: <b>${num(total(t))}</b></p>
+ <h2 style="margin-top:14px">${TIER[t][0]} ${TIER[t][1]}</h2><p class="hello">Halo, <b>${esc(save.name)}</b>! Total skor: <b>${num(total(t))}</b></p>${total(t)?'<button id="sh" class="share">📤 Bagikan total skor</button>':''}
  <div class="grid st">${Object.entries(ST).map(([k,[i,n,d]])=>{const r=rec(k,t);return `<button class="big" data-s="${k}" style="--h:${HUE[k]};--d:${Object.keys(ST).indexOf(k)*45}ms"><span class="ico">${i}</span><b>${n}</b><span class="mut">${d}<br>${starStr(r.n)}<br>Rekor ${num(r.p)}</span></button>`}).join('')}</div>${board(t)}`;
- $('#back').onclick=()=>askName(t);bindSnd(()=>menu(t));
+ $('#back').onclick=()=>askName(t);
+ if($('#sh'))$('#sh').onclick=()=>share({name:save.name,title:'Level '+TIER[t][1],score:total(t),note:`${Object.keys(ST).filter(k=>rec(k,t).p).length} dari ${Object.keys(ST).length} permainan dimainkan`});bindSnd(()=>menu(t));
  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>intro(b.dataset.s,t));
 }
 function intro(s,t){stop();save.grade=TIER[t][5];screen={v:'intro',s,t};
@@ -145,7 +149,8 @@ function finish(s,l,ratio){stop();
  $('#g').innerHTML=`<div class="panel"><div class="stars">${starStr(n)}</div><h2>${n===3?'Luar biasa, Profesor!':n?'Eksperimen berhasil!':'Belum berhasil, coba lagi'}</h2>
  <div class="q score" id="sc">0</div><p>${record?'🎉 Rekor baru!':'Rekor: '+num(old.p)}</p>
  <p class="mut">Ketepatan ${Math.round(ratio*100)}% (+${num(acc)}) · Waktu ${sec} detik (+${num(speed)})${mult>1?' · Pengali ×'+num(mult):''}</p>
- <div class="opts"><button id="again">Ulangi</button>${n&&t<3?`<button id="next" class="pri">Coba ${TIER[t+1][1]}</button>`:'<button id="menu" class="pri">Pilih permainan</button>'}</div></div>`;
+ <div class="opts"><button id="again">Ulangi</button>${n&&t<3?`<button id="next" class="pri">Coba ${TIER[t+1][1]}</button>`:'<button id="menu" class="pri">Pilih permainan</button>'}</div>${score?'<button id="sh" class="share">📤 Bagikan pencapaian</button>':''}</div>`;
+ if(score)$('#sh').onclick=()=>share({name:save.name,title:ST[s][1]+' · '+TIER[t][1],stars:n,score,note:`Ketepatan ${Math.round(ratio*100)}% · ${sec} detik`});
  countUp(score);if(n>=2||record&&score)confetti();
  $('#again').onclick=()=>play(s,t);
  if($('#next'))$('#next').onclick=()=>intro(s,t+1);else $('#menu').onclick=()=>menu(t);
@@ -312,6 +317,24 @@ function mem(g,l){
    wait(()=>round<3?show(true):finish('mem',l,[0,.75,.8,1][lives]),900)}}
  t.forEach((b,i)=>b.onclick=()=>tap(i));keyfn=k=>{const i=+k-1;if(i>=0&&i<count)tap(i)};show(true);
 }
+
+/* Bagikan pencapaian */
+function card(d){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#6d3cf0');g.addColorStop(.55,'#c92f70');g.addColorStop(1,'#f2711c');x.fillStyle=g;x.fillRect(0,0,1080,1080);
+ x.fillStyle='#ffffff22';[[90,110,120],[980,200,80],[1000,930,170],[110,900,70]].forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()});
+ x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(90,190,900,720,48):x.rect(90,190,900,720);x.fill();
+ const t=(v,y,size,col,w=800)=>{x.font=`${w} ${size}px system-ui,"Segoe UI",sans-serif`;x.fillStyle=col;x.textAlign='center';x.fillText(v,540,y,820)};
+ t('🧪 Lab Otak',130,80,'#fff');t(d.name,300,72,'#10302f');t(d.title,375,42,'#557270',600);
+ if(d.stars!=null)t(starStr(d.stars),515,120,'#e89a10');else t('🏅',515,120,'#000');
+ t(num(d.score),700,170,'#6d3cf0');t('poin',765,42,'#557270',600);t(d.note,850,36,'#10302f',600);
+ t('Ayo, bisa kalahkan skorku?',1000,48,'#fff');return c.toDataURL('image/png')}
+function share(d){const url=card(d),link=/^https?:/.test(location.protocol)&&!/claude/.test(location.host)?' '+location.href.split('#')[0]:'';
+ const text=`🧪 Lab Otak: ${d.name} meraih ${num(d.score)} poin di ${d.title}! Ayo, bisa kalahkan skorku?${link}`;
+ const bin=atob(url.split(',')[1]),file=new File([Uint8Array.from(bin,c=>c.charCodeAt(0))],'pencapaian-lab-otak.png',{type:'image/png'});
+ const manual=()=>{if($('.modal'))return;const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="panel" role="dialog" aria-label="Bagikan pencapaian"><img src="${url}" alt="Kartu pencapaian"><div class="opts"><a class="btn pri" download="pencapaian-lab-otak.png" href="${url}">⬇ Simpan gambar</a><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">WhatsApp</a><button id="cp">Salin teks</button><button id="x">Tutup</button></div></div>`;
+  app.append(m);$('#x').onclick=()=>m.remove();$('#cp').onclick=e=>{const b=e.target,fail=()=>b.textContent='Gagal menyalin';try{navigator.clipboard.writeText(text).then(()=>b.textContent='Tersalin ✔',fail)}catch(_){fail()}}};
+ if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],text}).catch(e=>{if(e.name!=='AbortError')manual()});else manual()}
 
 function countUp(v){const el=$('#sc'),a=Date.now(),r=run;(function f(){if(r!==run)return;const k=Math.min(1,(Date.now()-a)/900);el.textContent=num(Math.round(v*k));if(k<1)requestAnimationFrame(f)})()}
 function confetti(){const box=document.createElement('div');box.className='confetti';box.setAttribute('aria-hidden','true');
