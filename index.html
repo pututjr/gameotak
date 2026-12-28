@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lab Otak</title>
-<meta name="claude:search" content="Lab Otak adalah game asah otak bertema laboratorium sains untuk anak sekolah. Pemain melatih tebak pola, matriks, cermin, perbedaan, sudoku gambar, labirin, tipuan warna, memori, logika hitung, ketangkasan, serta kata dan sains lewat tiga level (Beginner, Intermediate, Advanced) dengan skor dan bintang. Berbahasa Indonesia, bisa dimainkan di HP, laptop, atau proyektor.">
+<meta name="claude:search" content="Lab Otak adalah game asah otak bertema laboratorium sains untuk anak sekolah. Pemain melatih tebak pola, matriks, cermin, perbedaan, sudoku gambar, labirin, tipuan warna, dengar vs lihat, arah, angka, ingat suara, memori, logika hitung, ketangkasan, serta kata dan sains lewat tiga level (Beginner, Intermediate, Advanced) dengan skor dan bintang. Berbahasa Indonesia, bisa dimainkan di HP, laptop, atau proyektor.">
 <style>
 :root{--bg:#eaf4f1;--card:#fff;--ink:#10302f;--mut:#557270;--line:#c3dcd6;--a:#0b7a6e;--on:#fff;--hot:#f2a81d;--bad:#c93c3c;--ok:#1f8f4e}
 @media (prefers-color-scheme:dark){:root{--bg:#0d1d1f;--card:#15292b;--ink:#e6f4f1;--mut:#9dbbb7;--line:#2a4749;--a:#35c2ae;--on:#062220;--hot:#f7bd4a;--bad:#f07474;--ok:#56cf86}}
@@ -38,6 +38,8 @@ button.ok{background:var(--ok);border-color:var(--ok);color:var(--on);opacity:1}
 .pad{display:grid;grid-template-areas:". d0 ." "d3 d2 d1";grid-template-columns:repeat(3,72px);gap:6px;justify-content:center}.pad button{font-size:1.4rem}
 .sd{display:grid;grid-template-columns:repeat(var(--k),minmax(0,64px));gap:3px;justify-content:center;margin-top:12px}.sd button{aspect-ratio:1;background:#fff;padding:3px;border-radius:8px}.sd button.sel{border-color:var(--hot);border-width:4px}.sd button.no{background:var(--bad)!important}.sd svg,.tk svg{width:100%;height:100%;display:block}.tiles .tk{min-width:0;width:44px;height:44px;padding:4px;background:#fff}
 .tanya{font-size:1.05rem}.stroop{background:#fff;border-radius:14px;padding:14px;margin-top:8px;font-size:clamp(2.4rem,12vw,3.6rem);font-weight:900}
+.arah{position:relative;height:190px;background:#fff;color:#10302f;border-radius:14px;margin-top:8px}.arah b{position:absolute;font-size:1.8rem;font-weight:900;transform:translate(-50%,-50%)}.arah .p0{left:20%;top:50%}.arah .p1{left:80%;top:50%}.arah .p2{left:50%;top:16%}.arah .p3{left:50%;top:84%}
+.pads{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}.pads button{width:96px;height:96px;border-radius:50%;color:#fff;border-color:#fff8;font-weight:800}.pads button.kena{transform:scale(1.12);filter:brightness(1.4)}
 .stars{font-size:2.6rem;color:var(--hot);letter-spacing:6px}
 .tiers{display:grid;gap:12px;margin-top:10px}.tier{display:flex;gap:16px;align-items:center;text-align:left;padding:18px}.tier b{display:block;font-size:1.3rem}.tier span span{display:block}.pts{font-weight:800;color:var(--a)}
 footer{text-align:center;padding:18px;font-size:.85rem}a{color:var(--a)}
@@ -82,7 +84,7 @@ input#nm,input#pin{display:block;width:100%;max-width:280px;margin:14px auto;pad
 // Tempel alamat Web App Apps Script di sini agar log semua perangkat masuk ke Google Sheet
 const LOG_URL='https://script.google.com/macros/s/AKfycbyDZ6Y0zFP5p-MbzhB5ldoA7oI7zif-Wyx0AtSahtGh9iB_mVRleIK4NhoWhJf0nw6w/exec';
 const $=s=>document.querySelector(s),app=$('#app');
-const ST={pola:['🧩','Tebak Pola','Pola gambar'],matriks:['🔲','Matriks Gambar','Penalaran pola'],beda:['🔍','Cari yang Berbeda','Ketelitian'],cermin:['🪞','Bayangan Cermin','Bayang ruang'],selisih:['👀','Cari Perbedaan','Pengamatan'],sudoku:['🔷','Sudoku Gambar','Logika'],labirin:['🧭','Labirin','Strategi'],mem:['🧪','Rak Tabung','Memori'],log:['⚙️','Mesin Rumus','Logika & hitung'],gesit:['⚛️','Tangkap Molekul','Ketangkasan'],kata:['🔬','Kamus Peneliti','Bahasa & sains'],warna:['🎨','Tipuan Warna','Fokus & refleks']};
+const ST={pola:['🧩','Tebak Pola','Pola gambar'],matriks:['🔲','Matriks Gambar','Penalaran pola'],beda:['🔍','Cari yang Berbeda','Ketelitian'],cermin:['🪞','Bayangan Cermin','Bayang ruang'],selisih:['👀','Cari Perbedaan','Pengamatan'],sudoku:['🔷','Sudoku Gambar','Logika'],labirin:['🧭','Labirin','Strategi'],mem:['🧪','Rak Tabung','Memori'],log:['⚙️','Mesin Rumus','Logika & hitung'],gesit:['⚛️','Tangkap Molekul','Ketangkasan'],kata:['🔬','Kamus Peneliti','Bahasa & sains'],warna:['🎨','Tipuan Warna','Fokus & refleks'],indra:['👂','Dengar vs Lihat','Dua indra'],arah:['↔️','Arah Menipu','Fokus'],angka:['🔢','Angka Besar Kecil','Ketelitian'],gema:['🎵','Ingat Suara','Memori dengar']};
 let save={grade:5,best:{},mute:false,name:''};
 try{Object.assign(save,JSON.parse(localStorage.getItem('labotak'))||{})}catch(e){}
 const keep=()=>{try{localStorage.setItem('labotak',JSON.stringify(save))}catch(e){}};
@@ -105,9 +107,10 @@ const SUARA={
  menang:()=>{[523,659,784].forEach((f,i)=>nada(f,i*.11,.18,'square',.07));[523,659,784,1047].forEach(f=>nada(f,.36,.6,'triangle',.11));[1568,2093,2637,3136].forEach((f,i)=>lonceng(f,.5+i*.07,.25,.06))},
  kalah:()=>[392,370,349].forEach((f,i)=>nada(f,i*.22,i===2?.6:.2,'triangle',.18,i===2?262:0)),
  // tabung memori: tiap tabung punya nada sendiri seperti marimba
+ not:f=>{nada(f,0,.45,'triangle',.28);nada(f*2,0,.2,'sine',.06)},
  tabung:i=>{const f=[262,294,330,392,440,523,587,659,784][i];nada(f,0,.4,'sine',.25);nada(f*4,0,.12,'sine',.07)}};
 function bunyi(n,i){if(save.mute)return;try{SUARA[n](i)}catch(e){}}
-document.addEventListener('click',e=>{const b=e.target.closest('button,.btn');if(b&&!b.closest('.opts,.tubes,.mol,.cells,.tiles,.sd,.pad')&&!b.classList.contains('mol')&&b.id!=='masuk')bunyi('klik')},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button,.btn');if(b&&!b.closest('.opts,.tubes,.mol,.cells,.tiles,.sd,.pad')&&!b.classList.contains('mol')&&b.id!=='masuk'&&b.id!=='ulang'&&!b.closest('.pads'))bunyi('klik')},true);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)];
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 const key=(s,t,n=save.name)=>n.toLowerCase()+'|'+s+'-'+t;
@@ -116,11 +119,11 @@ const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 document.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&keyfn)keyfn(e.key.toLowerCase())});
 
 const TIER={1:['🌱','Beginner','Pemula: kenalan dulu, waktu lebih longgar',1,1,5],2:['🚀','Intermediate','Menengah: soal lebih rumit',5,1.5,5],3:['🏆','Advanced','Mahir: tantangan penuh, skor dua kali lipat',5,2,8]};
-const PAR={warna:40,pola:90,matriks:100,beda:60,cermin:90,selisih:80,sudoku:80,labirin:45,mem:60,log:90,gesit:35,kata:100};
+const PAR={indra:45,arah:35,angka:35,gema:90,warna:40,pola:90,matriks:100,beda:60,cermin:90,selisih:80,sudoku:80,labirin:45,mem:60,log:90,gesit:35,kata:100};
 const num=n=>n.toLocaleString('id-ID');
 const rec=(s,t)=>save.best[key(s,t)]||{n:0,p:0};
 const total=(t,n=save.name)=>Object.keys(ST).reduce((a,s)=>a+(save.best[key(s,t,n)]||{p:0}).p,0);
-const HUE={warna:'#d6336c',pola:'#7c4dff',matriks:'#e8467c',beda:'#0a9d8f',cermin:'#2f80ed',selisih:'#f2711c',sudoku:'#c23fb0',labirin:'#27a045',mem:'#e5484d',log:'#4f5bd5',gesit:'#0891b2',kata:'#b7791f'};
+const HUE={indra:'#0b7285',arah:'#5f3dc4',angka:'#c2410c',gema:'#a61e4d',warna:'#d6336c',pola:'#7c4dff',matriks:'#e8467c',beda:'#0a9d8f',cermin:'#2f80ed',selisih:'#f2711c',sudoku:'#c23fb0',labirin:'#27a045',mem:'#e5484d',log:'#4f5bd5',gesit:'#0891b2',kata:'#b7791f'};
 function players(){return [...new Set((save.players||[]))]}
 function board(t){const top=players().map(n=>[n,total(t,n)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
  return top.length?`<div class="panel board"><h2>🏅 Papan skor</h2><ol>${top.map(([n,p],i)=>`<li class="${n===save.name?'me':''}"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(n)}</span><b>${num(p)}</b></li>`).join('')}</ol><p class="mut">Skor di perangkat ini</p></div>`:''}
@@ -141,7 +144,7 @@ const sndBtn=()=>`<button id="snd" aria-label="Suara">${save.mute?'🔇':'🔊'}
 function bindSnd(again){$('#snd').onclick=()=>{save.mute=!save.mute;keep();bunyi('benar');again()}}
 function home(){stop();screen={v:'home'};
  app.innerHTML=`<div class="row"><h1>Lab Otak</h1>${sndBtn()}</div>
- <p class="mut">Dua belas eksperimen untuk melatih pola, ketelitian, memori, logika, dan kelincahan.</p>
+ <p class="mut">Enam belas eksperimen untuk melatih pola, ketelitian, memori, logika, dan kelincahan.</p>
  <h2 style="margin-top:20px">Pilih level</h2>
  <div class="tiers">${Object.entries(TIER).map(([t,[i,n,d]])=>`<button class="tier" data-t="${t}"><span class="ico">${i}</span><span><b>${n}</b><span class="mut">${d}</span><span class="pts">Total skor: ${num(total(+t))}</span></span></button>`).join('')}</div>
  <button id="top" class="pri" style="width:100%;margin-top:12px">🏆 Top 5 skor tertinggi</button>
@@ -163,7 +166,10 @@ function intro(s,t){stop();save.grade=TIER[t][5];screen={v:'intro',s,t};
  app.innerHTML=`<button id="back">← Menu</button><div class="panel"><div class="ico">${ST[s][0]}</div><h2>${ST[s][1]}</h2><p class="mut">${TIER[t][1]}</p><p style="margin:14px 0">${HELP[s](TIER[t][3])}</p><p class="mut">Skor = ketepatan + bonus kecepatan${TIER[t][4]>1?', dikali '+num(TIER[t][4]):''}.</p><button id="go" class="pri" style="margin-top:14px;min-width:180px">Mulai</button></div>`;
  $('#back').onclick=()=>menu(t);$('#go').onclick=()=>play(s,t);
 }
-const HELP={warna:l=>'Sebuah nama warna ditulis dengan tinta warna lain. Jawab sesuai yang ditanya'+(l<3?': WARNA tulisannya.':': kadang warna tintanya, kadang arti katanya. Baca pertanyaannya!'),matriks:()=>'Kenali pola ke samping dan ke bawah, lalu isi kotak yang kosong.',beda:l=>'Temukan satu gambar yang tidak sekelompok.'+(l<3?'':save.grade===8?' Cari bentuk yang tercermin.':' Hitung jumlahnya.'),
+const HELP={indra:l=>'Kamu mendengar nada dan melihat panah sekaligus. Jawab '+(l<3?'sesuai SUARA yang didengar, abaikan panahnya.':'sesuai yang ditanya: kadang suara, kadang panah.')+' Nyalakan volume.',
+ arah:l=>'Kata arah muncul di posisi yang bisa menipu. Jawab '+(l<3?'sesuai POSISI kata itu.':'sesuai yang ditanya: POSISI atau ARTI katanya.'),
+ angka:l=>'Nilai angka dan ukuran tulisannya tidak selalu sejalan. '+(l<3?'Pilih yang NILAINYA terbesar.':'Baca pertanyaannya: nilai atau ukuran.'),
+ gema:()=>'Coba bunyikan tiap tombol dulu, lalu putar urutan nada dan ulangi. Tidak ada lampu petunjuk, jadi pasang telinga. Nyalakan volume.',warna:l=>'Sebuah nama warna ditulis dengan tinta warna lain. Jawab sesuai yang ditanya'+(l<3?': WARNA tulisannya.':': kadang warna tintanya, kadang arti katanya. Baca pertanyaannya!'),matriks:()=>'Kenali pola ke samping dan ke bawah, lalu isi kotak yang kosong.',beda:l=>'Temukan satu gambar yang tidak sekelompok.'+(l<3?'':save.grade===8?' Cari bentuk yang tercermin.':' Hitung jumlahnya.'),
  cermin:()=>'Pilih hasil pencerminan'+(save.grade===8?' atau putaran':'')+' dari bentuk yang tampil.',selisih:()=>'Bandingkan dua kotak gambar. 5 babak, maksimal 3 salah ketuk tiap babak.',
  labirin:()=>'Cari jalan keluar. Makin cepat, makin banyak bintang.',sudoku:()=>'Isi kotak kosong dengan gambar. Ada 3 nyawa, tanpa batas waktu.',pola:()=>'Amati 4 gambar, lalu pilih gambar berikutnya. Bisa juga tekan tombol 1–4.',mem:l=>'Perhatikan urutan tabung yang menyala, lalu ketuk sesuai urutan.'+(save.grade===8&&l>=3?' Di level ini, ulangi dari BELAKANG.':''),
  log:()=>'Jawab 8 soal sebelum waktunya habis. Bisa juga tekan tombol 1–4.',
@@ -173,7 +179,7 @@ let cur={t:1,start:0};
 function frame(s,t){stop();screen={v:'intro',s,t};
  app.innerHTML=`<div class="row"><button id="back">← Menu</button><b>${ST[s][1]} · ${TIER[t][1]}</b><b id="hud"></b></div><div id="g"></div>`;
  $('#back').onclick=()=>menu(t);return $('#g')}
-function play(s,t){const g=frame(s,t);cur={t,start:Date.now()};({warna,pola,matriks,beda,cermin,selisih,labirin,sudoku,mem,log,gesit,kata})[s](g,TIER[t][3])}
+function play(s,t){const g=frame(s,t);cur={t,start:Date.now()};({indra,arah,angka,gema,warna,pola,matriks,beda,cermin,selisih,labirin,sudoku,mem,log,gesit,kata})[s](g,TIER[t][3])}
 function finish(s,l,ratio){stop();
  const t=cur.t,sec=Math.max(1,Math.round((Date.now()-cur.start)/1000)),mult=TIER[t][4];
  const acc=Math.round(ratio*1000),speed=Math.round(500*ratio*Math.max(0,1-sec/(2*PAR[s]*mult))),score=Math.round((acc+speed)*mult);
@@ -226,6 +232,45 @@ function warnaQ(l){const n=l<3?4:save.grade===5?5:6,set=TINTA.slice(0,n),kata=rn
  if(kata!==tinta)opts.push(set[arti?tinta:kata][0]);while(opts.length<4)opts.push(lain.pop());
  return{q:`<div class="tanya">${arti?'Apa ARTI katanya?':'Apa WARNA tulisannya?'}</div><div class="stroop" style="color:${set[tinta][1]}">${set[kata][0]}</div>`,opts:mix(opts),ans}}
 function warna(g,l){const sec=l<3?8:save.grade===5?6:5;series(g,l,12,()=>cb=>{const x=warnaQ(l);ask(g,x.q,x.opts,x.ans,sec,cb)},'warna')}
+
+/* Dengar vs Lihat */
+const NADA=[['⬆️ TINGGI',988,'⬆️'],['⬇️ RENDAH',220,'⬇️'],['➡️ SEDANG',494,'➡️']];
+function indra(g,l){if(save.mute){save.mute=false;keep()}const n=l>=3&&save.grade===8?3:2;
+ series(g,l,10,()=>cb=>{const dengar=rnd(0,n-1),lihat=Math.random()<.3?dengar:(dengar+rnd(1,n-1))%n,soal=l>=3&&Math.random()<.45?'lihat':'dengar';
+  const opts=NADA.slice(0,n).map(x=>x[0]);
+  ask(g,`<div class="tanya">${soal==='lihat'?'Apa yang kamu LIHAT?':'Apa yang kamu DENGAR?'}</div><div class="stroop">${NADA[lihat][2]}</div>`,opts,NADA[soal==='lihat'?lihat:dengar][0],l<3?8:save.grade===5?6:5,cb);
+  const putar=()=>bunyi('not',NADA[dengar][1]);wait(putar,200);
+  const u=document.createElement('button');u.id='ulang';u.textContent='🔊 Dengar lagi';u.style.cssText='width:100%;margin-top:10px';u.onclick=putar;g.querySelector('.panel').append(u)},'indra')}
+
+/* Arah Menipu */
+const ARAH=['KIRI','KANAN','ATAS','BAWAH'];
+function arahQ(l){const n=l>=3&&save.grade===8?4:2,pos=rnd(0,n-1),kata=Math.random()<.3?pos:(pos+rnd(1,n-1))%n,arti=l>=3&&Math.random()<.45;
+ return{q:`<div class="tanya">${arti?'Apa ARTI katanya?':'Di POSISI mana katanya?'}</div><div class="arah"><b class="p${pos}">${ARAH[kata]}</b></div>`,opts:ARAH.slice(0,n),ans:ARAH[arti?kata:pos]}}
+function arah(g,l){series(g,l,12,()=>cb=>{const x=arahQ(l);ask(g,x.q,x.opts,x.ans,l<3?6:save.grade===5?5:4,cb)},'arah')}
+
+/* Angka Besar Kecil */
+function angkaQ(l){const adv=l>=3&&save.grade===8,n=adv?3:2,set=new Set();while(set.size<n)set.add(rnd(adv?10:1,adv?99:9));
+ const v=[...set],uk=mix([1.1,2.3,3.6]).slice(0,n),kecil=adv&&Math.random()<.5,ukuran=l>=3&&Math.random()<.5,dari=ukuran?uk:v,i=dari.indexOf(Math[kecil?'min':'max'](...dari));
+ const opts=v.map((x,k)=>`<span style="font-size:${uk[k]}rem;font-weight:900;line-height:1">${x}</span>`);
+ return{q:`Mana yang ${ukuran?'UKURANNYA':'NILAINYA'} ter${kecil?'kecil':'besar'}?`,opts,ans:opts[i]}}
+function angka(g,l){series(g,l,12,()=>cb=>{const x=angkaQ(l);ask(g,x.q,x.opts,x.ans,l<3?6:save.grade===5?5:4,cb)},'angka')}
+
+/* Ingat Suara */
+function gema(g,l){if(save.mute){save.mute=false;keep()}
+ const adv=save.grade===8,n=l<3?3:adv?5:4,len=l<3?3:adv?5:4,NOT={3:[['Do',262],['Sol',392],['Do tinggi',523]],4:[['Do',262],['Mi',330],['Sol',392],['Do tinggi',523]],5:[['Do',262],['Mi',330],['Sol',392],['La',440],['Do tinggi',523]]}[n],col=['#c92a2a','#1c64d9','#15803d','#b35c00','#7e22ce'];
+ let round=0,lives=3,seq=[],pos=0,main=false,jalan=0;
+ g.innerHTML=`<div class="panel"><div class="q sm" id="msg"></div><div class="pads">${NOT.map(([t],i)=>`<button data-i="${i}" style="background:${col[i]}">${t}</button>`).join('')}</div><button id="ulang" class="pri" style="width:100%;margin-top:14px">🔊 Putar urutan</button></div>`;
+ const bs=[...g.querySelectorAll('.pads button')],hud=()=>$('#hud').textContent='❤'.repeat(lives)+' '+(round+1)+'/3';
+ const baru=()=>{seq=[];while(seq.length<len){const x=rnd(0,n-1);if(x!==seq[seq.length-1])seq.push(x)}pos=0;main=false;$('#msg').textContent='Kenali nadanya, lalu putar urutan';$('#ulang').disabled=false;hud()};
+ $('#ulang').onclick=()=>{const me=++jalan;pos=0;main=false;$('#ulang').disabled=true;bs.forEach(b=>b.disabled=true);$('#msg').textContent='Dengarkan…';
+  seq.forEach((x,i)=>wait(()=>me===jalan&&bunyi('not',NOT[x][1]),300+i*600));
+  wait(()=>{main=true;bs.forEach(b=>b.disabled=false);$('#ulang').disabled=false;$('#msg').textContent='Giliranmu!'},300+len*600)};
+ function tap(i){if(bs[i].disabled)return;bunyi('not',NOT[i][1]);bs[i].classList.add('kena');setTimeout(()=>bs[i].classList.remove('kena'),180);
+  if(!main)return;
+  if(i!==seq[pos]){lives--;hud();main=false;pos=0;$('#msg').textContent='Belum tepat, dengarkan lagi';wait(()=>bunyi('salah'),300);if(!lives)wait(()=>finish('gema',l,round/6),900);return}
+  if(++pos===len){main=false;round++;$('#msg').textContent='Tepat! ✔';wait(()=>bunyi('benar'),350);wait(()=>round<3?baru():finish('gema',l,[0,.75,.8,1][lives]),1100)}}
+ bs.forEach((b,i)=>b.onclick=()=>lives&&round<3&&tap(i));keyfn=k=>{const i=+k-1;if(i>=0&&i<n&&lives&&round<3)tap(i)};baru();
+}
 
 /* Matriks Gambar */
 function matriksQ(l){
