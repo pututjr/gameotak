@@ -117,7 +117,9 @@ function home(){stop();screen={v:'home'};
  <p class="mut">Sebelas eksperimen untuk melatih pola, ketelitian, memori, logika, dan kelincahan.</p>
  <h2 style="margin-top:20px">Pilih level</h2>
  <div class="tiers">${Object.entries(TIER).map(([t,[i,n,d]])=>`<button class="tier" data-t="${t}"><span class="ico">${i}</span><span><b>${n}</b><span class="mut">${d}</span><span class="pts">Total skor: ${num(total(+t))}</span></span></button>`).join('')}</div>
+ <button id="top" class="pri" style="width:100%;margin-top:12px">🏆 Top 5 skor tertinggi</button>
  <button id="hist" style="width:100%;margin-top:12px">📋 Riwayat bermain</button>`;
+ $('#top').onclick=top5;
  $('#hist').onclick=riwayat;
  bindSnd(home);
  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>askName(+b.dataset.t));
@@ -335,6 +337,19 @@ function riwayat(){stop();screen={v:'log'};const L=[...(save.log||[])].reverse()
  ${L.length?`<ul class="log">${L.map(r=>`<li><b>${esc(r.nama)}</b><span class="mut">${jam(r.waktu)}</span><span>${r.kegiatan==='Selesai'?esc(r.permainan)+' · '+r.level+' · '+num(r.skor)+' poin':'Masuk · '+r.level}</span></li>`).join('')}</ul><div class="opts"><button id="copy">Salin data</button><a class="btn pri" download="log-lab-otak.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent('\ufeff'+csv())}">⬇ Unduh CSV</a></div>`:'<p style="margin-top:14px">Belum ada yang bermain.</p>'}</div>`;
  $('#back').onclick=home;
  if($('#copy'))$('#copy').onclick=e=>{const b=e.target,fail=()=>b.textContent='Gagal menyalin';try{navigator.clipboard.writeText(csv()).then(()=>b.textContent='Tersalin ✔',fail)}catch(_){fail()}}}
+
+/* Top 5 sepanjang waktu */
+const localTop=t=>players().map(n=>[n,total(t,n)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+function top5(){stop();screen={v:'top'};const me=run;
+ app.innerHTML=`<button id="back">← Beranda</button><h2 style="margin-top:14px">🏆 Top 5 skor tertinggi</h2><p class="mut" id="src"></p><div id="tops"></div>`;
+ $('#back').onclick=home;
+ const draw=(data,note)=>{$('#src').textContent=note;$('#tops').innerHTML=Object.entries(TIER).map(([t,[i,n]])=>{const L=data(+t,n);
+  return `<div class="panel board"><h2>${i} ${n}</h2>${L.length?`<ol>${L.map(([nm,p],k)=>`<li><span>${['🥇','🥈','🥉'][k]||k+1+'.'} ${esc(String(nm))}</span><b>${num(+p||0)}</b></li>`).join('')}</ol>`:'<p class="mut">Belum ada skor.</p>'}</div>`}).join('')};
+ const lokal=note=>draw(t=>localTop(t),note);
+ if(!LOG_URL)return lokal('Total skor terbaik tiap pemain di perangkat ini.');
+ lokal('Memuat skor semua perangkat…');
+ fetch(LOG_URL).then(r=>r.json()).then(d=>{if(me===run)draw((t,n)=>d[n]||[],'Total skor terbaik tiap pemain, dari semua perangkat.')})
+  .catch(()=>{if(me===run)$('#src').textContent='Skor online tidak bisa dimuat. Menampilkan skor di perangkat ini.'})}
 
 /* Bagikan pencapaian */
 function card(d){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
