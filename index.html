@@ -60,7 +60,8 @@ button:hover:not(:disabled){transform:translateY(-2px)}button:active:not(:disabl
 .big .mut{color:#fff}.big::after{content:"";position:absolute;right:-26px;top:-26px;width:90px;height:90px;border-radius:50%;background:#fff2}.big:hover .ico{animation:bob .8s infinite}.big .ico,.bob{display:inline-block}.bob{animation:bob 2s ease-in-out infinite}
 .tier{color:#fff;border-color:#fff6;animation:pop .45s both}.tier .mut,.tier .pts{color:#fff}.tier .ico{animation:bob 2.4s ease-in-out infinite}
 .tier[data-t="1"]{background:#17803d}.tier[data-t="2"]{background:#2563c9;animation-delay:.1s}.tier[data-t="3"]{background:#b8361f;animation-delay:.2s}
-input#nm{display:block;width:100%;max-width:280px;margin:14px auto;padding:14px;font-family:inherit;font-size:1.3rem;font-weight:800;text-align:center;border-radius:16px;border:3px solid var(--a);background:var(--card);color:var(--ink)}
+#err{color:var(--bad);font-weight:800;min-height:1.5em;margin-bottom:8px}
+input#nm,input#pin{display:block;width:100%;max-width:280px;margin:14px auto;padding:14px;font-family:inherit;font-size:1.3rem;font-weight:800;text-align:center;border-radius:16px;border:3px solid var(--a);background:var(--card);color:var(--ink)}
 .shake,button.no{animation:shake .3s 2}button.ok{animation:pop .3s}
 .score{font-size:3.2rem;color:var(--a)}
 .board ol{list-style:none;margin:10px 0}.board li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px}.board li.me{background:#f2a81d33;font-weight:800}
@@ -105,10 +106,17 @@ function players(){return [...new Set((save.players||[]))]}
 function board(t){const top=players().map(n=>[n,total(t,n)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
  return top.length?`<div class="panel board"><h2>🏅 Papan skor</h2><ol>${top.map(([n,p],i)=>`<li class="${n===save.name?'me':''}"><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(n)}</span><b>${num(p)}</b></li>`).join('')}</ol><p class="mut">Skor di perangkat ini</p></div>`:''}
 function askName(t){stop();save.grade=TIER[t][5];screen={v:'name',t};
- app.innerHTML=`<button id="back">← Ganti level</button><form class="panel" id="f"><div class="ico bob">${TIER[t][0]}</div><h2>${TIER[t][1]}</h2><p class="mut">Siapa nama penelitinya?</p><input id="nm" maxlength="16" autocomplete="off" placeholder="Tulis namamu" aria-label="Nama" value="${esc(save.name)}"><button class="pri">Masuk lab →</button></form>`;
+ app.innerHTML=`<button id="back">← Ganti level</button><form class="panel" id="f"><div class="ico bob">${TIER[t][0]}</div><h2>${TIER[t][1]}</h2><p class="mut">Siapa nama penelitinya?</p><input id="nm" maxlength="16" autocomplete="off" placeholder="Tulis namamu" aria-label="Nama" value="${esc(save.name)}"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN 4 angka" aria-label="PIN 4 angka"><p id="err" role="alert"></p><button class="pri" id="masuk">Masuk lab →</button><p class="mut" style="margin-top:12px">Nama baru? Buat PIN sendiri dan ingat baik-baik. Jangan beri tahu teman.</p></form>`;
  $('#back').onclick=home;
- $('#f').onsubmit=e=>{e.preventDefault();let n=$('#nm').value.trim().replace(/\s+/g,' ');if(!n){$('#nm').focus();$('#nm').classList.add('shake');return}
-  n=players().find(x=>x.toLowerCase()===n.toLowerCase())||n;save.name=n;save.players=[...new Set([...players(),n])];keep();catat({kegiatan:'Masuk',level:TIER[t][1]});beep(660);menu(t)};
+ let sibuk=false;
+ $('#f').onsubmit=async e=>{e.preventDefault();if(sibuk)return;const me=run,el=$('#nm'),pe=$('#pin'),er=$('#err');
+  let n=el.value.trim().replace(/\s+/g,' ');const p=pe.value.trim();
+  const salah=(x,m)=>{er.textContent=m;x.focus();x.classList.remove('shake');void x.offsetWidth;x.classList.add('shake')};
+  if(!n)return salah(el,'Tulis namamu dulu.');if(!/^\d{4}$/.test(p))return salah(pe,'PIN harus 4 angka.');
+  sibuk=true;er.textContent='Memeriksa…';$('#masuk').disabled=true;
+  const d=await cekPin(n,p);if(me!==run)return;sibuk=false;$('#masuk').disabled=false;
+  if(!d.ok){pe.value='';return salah(pe,d.pesan)}
+  pin=p;n=players().find(x=>x.toLowerCase()===n.toLowerCase())||n;save.name=n;save.players=[...new Set([...players(),n])];keep();catat({kegiatan:'Masuk',level:TIER[t][1]});beep(660);menu(t)};
 }
 const sndBtn=()=>`<button id="snd" aria-label="Suara">${save.mute?'🔇':'🔊'}</button>`;
 function bindSnd(again){$('#snd').onclick=()=>{save.mute=!save.mute;keep();again()}}
@@ -327,8 +335,17 @@ function mem(g,l){
 }
 
 /* Log pemain */
+let pin='';
+const sidikLokal=t=>{let h=5381;for(const c of t)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+// periksa nama + PIN: di perangkat ini, lalu di Google Sheet bila tersambung
+async function cekPin(n,p){const k=n.toLowerCase(),lokal=(save.pins||{})[k],h=sidikLokal(k+':'+p);
+ if(LOG_URL){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+  const d=await(await fetch(LOG_URL,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({aksi:'cek',nama:n,pin:p})})).json();clearTimeout(t);
+  if(typeof d.ok==='boolean'){if(d.ok){save.pins={...save.pins,[k]:h};keep()}return d}}catch(e){}}
+ if(lokal&&lokal!==h)return{ok:false,pesan:'Nama ini sudah dipakai. PIN tidak cocok.'};
+ save.pins={...save.pins,[k]:h};keep();return{ok:true}}
 function catat(o){const r={waktu:Date.now(),nama:save.name,...o};save.log=[...(save.log||[]),r].slice(-300);keep();
- if(LOG_URL)fetch(LOG_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify(r)}).catch(()=>{})}
+ if(LOG_URL)fetch(LOG_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({...r,pin})}).catch(()=>{})}
 const jam=t=>new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
 function csv(){const q=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
  return[['Waktu','Nama','Kegiatan','Permainan','Level','Skor','Ketepatan','Durasi'],...(save.log||[]).map(r=>[new Date(r.waktu).toLocaleString('id-ID'),r.nama,r.kegiatan,r.permainan,r.level,r.skor,r.ketepatan,r.durasi])].map(x=>x.map(q).join(',')).join('\n')}
@@ -444,7 +461,7 @@ function kata(g,l){
   paint();(function tick(){if(over)return;const left=end-Date.now();$('#tb').style.width=Math.max(0,left/sec/10)+'%';left<=0?close(false):wait(tick,100)})()}
 }
 for(let i=0;i<14;i++){const b=document.createElement('i');b.style.cssText=`--s:${rnd(24,70)}px;--x:${i*7}%;--c:${pick(Object.values(HUE))};--r:${pick(['50%','14px','30% 70% 50% 50%'])};--t:${rnd(16,32)}s;--w:-${rnd(0,30)}s`;$('.blobs').append(b)}
-function boot(d){d&&d.t?(!save.name?askName(d.t):d.s&&ST[d.s]?intro(d.s,d.t):menu(d.t)):home()}
+function boot(d){d&&d.t?(!pin?askName(d.t):d.s&&ST[d.s]?intro(d.s,d.t):menu(d.t)):home()}
 window.claude?.hot?.snapshot(()=>screen);
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 </script>
